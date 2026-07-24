@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}GlucoGuard AI — Early Diabetes Risk Screening{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <div class="eyebrow">● Live ML screening engine</div>
+      <h1>Know your diabetes risk before the symptoms do.</h1>
+      <p class="lead">GlucoGuard AI screens for early diabetes risk from routine clinical parameters —
+        instantly, with a patient-named downloadable report you can bring to your doctor.</p>
+      <div class="btn-row">
+        <a href="{{ url_for('predict') }}" class="btn btn-primary">Start Assessment →</a>
+        <a href="{{ url_for('model_performance') }}" class="btn btn-outline">View Model Accuracy</a>
+      </div>
+    </div>
+
+    <div class="vitals-card">
+      <svg class="ecg" viewBox="0 0 300 46" preserveAspectRatio="none">
+        <polyline points="0,23 60,23 72,6 84,40 96,23 300,23" fill="none" stroke="#1F6F5C" stroke-width="2"/>
+      </svg>
+      <div class="vitals-row"><span class="label">Model in production</span><span class="value">{{ model_name }}</span></div>
+      <div class="vitals-row"><span class="label">Training records used</span><span class="value">95,217</span></div>
+      <div class="vitals-row"><span class="label">Test accuracy</span><span class="value">97%</span></div>
+      <div class="vitals-row"><span class="label">Report format</span><span class="value">PDF · Instant</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="container page">
+  <h2 class="section-title">How the screening works</h2>
+  <p class="section-sub">Eight routine clinical inputs, one trained model, a report you can walk out with.</p>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <h3>01 · Enter Patient Vitals</h3>
+      <p>Name, age, BMI, HbA1c, glucose level, hypertension &amp; smoking history — the same panel a clinic would record.</p>
+    </div>
+    <div class="feature-card">
+      <h3>02 · AI Risk Scoring</h3>
+      <p>A Gradient Boosting model, chosen after comparing 3 algorithms on 95k+ patient records, returns a calibrated risk %.</p>
+    </div>
+    <div class="feature-card">
+      <h3>03 · Named PDF Report</h3>
+      <p>Download a clinic-style report with the patient's name, risk category, and personalized recommendations.</p>
+    </div>
+  </div>
+
+  <div class="stat-strip">
+    <div><div class="stat-num">95,217</div><div class="stat-label">Training records used</div></div>
+    <div><div class="stat-num">97%</div><div class="stat-label">Test accuracy (best model)</div></div>
+    <div><div class="stat-num">3</div><div class="stat-label">Algorithms compared</div></div>
+    <div><div class="stat-num">&lt;1s</div><div class="stat-label">Prediction latency</div></div>
+  </div>
+</section>
+
+{% endblock %}

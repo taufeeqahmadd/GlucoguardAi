@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}About — GlucoGuard AI{% endblock %}
+{% block content %}
+
+<section class="container page">
+  <h2 class="section-title">About GlucoGuard AI</h2>
+  <p class="section-sub">An academic AI/ML mini-project for early diabetes risk screening.</p>
+
+  <div class="feature-grid" style="grid-template-columns:1fr;">
+    <div class="feature-card">
+      <h3>Project Overview</h3>
+      <p>GlucoGuard AI is a machine-learning based web application that estimates a person's risk of
+      diabetes from routine clinical parameters (age, BMI, HbA1c, blood glucose, hypertension, heart
+      disease, and smoking history). It is trained on a public Kaggle diabetes prediction dataset of
+      100,000 patient records.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Methodology</h3>
+      <p>The dataset was cleaned (duplicates removed, categories normalized, outliers filtered) and used
+      to train and compare three classifiers — Logistic Regression, Random Forest, and Gradient Boosting.
+      The best model was selected using F1-score (more reliable than accuracy alone on this imbalanced
+      dataset, where only ~8.5% of records are diabetic) and saved for live predictions.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Tech Stack</h3>
+      <p>Python · Flask · Scikit-Learn · Pandas · NumPy · Matplotlib · ReportLab (PDF generation) ·
+      Chart.js (bundled locally) · HTML/CSS (custom UI, no template framework).</p>
+    </div>
+    <div class="feature-card">
+      <h3>Disclaimer</h3>
+      <p>This tool is built for academic/educational demonstration only. It is not a certified medical
+      device and must not be used as a substitute for professional diagnosis. Always consult a licensed
+      physician.</p>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

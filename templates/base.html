@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}GlucoGuard AI{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="{{ url_for('index') }}" class="brand"><span class="pulse-dot"></span> GlucoGuard AI</a>
+    <div class="nav-links">
+      <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint=='index' }}">Home</a>
+      <a href="{{ url_for('data_analysis') }}" class="{{ 'active' if request.endpoint=='data_analysis' }}">Data Analysis</a>
+      <a href="{{ url_for('model_performance') }}" class="{{ 'active' if request.endpoint=='model_performance' }}">Model Performance</a>
+      <a href="{{ url_for('about') }}" class="{{ 'active' if request.endpoint=='about' }}">About</a>
+      <a href="{{ url_for('predict') }}" class="nav-cta">New Assessment</a>
+    </div>
+  </nav>
+
+  {% block content %}{% endblock %}
+
+  <footer>
+    GlucoGuard AI &middot; Academic ML Project &middot; Built with Flask &amp; Scikit-Learn &middot; Not a substitute for professional medical advice
+    <div class="footer-credit">Developed by Taufeeq Ahmad &middot; &copy; 2026 All Rights Reserved</div>
+  </footer>
+</body>
+</html>

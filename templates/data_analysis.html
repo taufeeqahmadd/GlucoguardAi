@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Data Analysis — GlucoGuard AI{% endblock %}
+{% block content %}
+
+<section class="container page">
+  <h2 class="section-title">Exploratory Data Analysis</h2>
+  <p class="section-sub">Insights from the training dataset — distributions, relationships with diabetes, and feature correlations.</p>
+
+  <div class="stat-strip" style="margin-top:0;padding-top:0;border-top:none;">
+    <div><div class="stat-num">{{ "{:,}".format(stats.shape[0]) }}</div><div class="stat-label">Total records</div></div>
+    <div><div class="stat-num">{{ stats.shape[1] }}</div><div class="stat-label">Features + target</div></div>
+    <div><div class="stat-num">{{ stats.duplicates }}</div><div class="stat-label">Duplicate rows found</div></div>
+    <div><div class="stat-num">{{ stats.missing_total }}</div><div class="stat-label">Missing values</div></div>
+  </div>
+
+  <div class="form-section-label" style="margin-top:40px;">Univariate Analysis</div>
+  <div class="img-grid">
+    <div class="img-card"><h3 class="chart-title">Diabetes Class Distribution</h3><canvas id="diabetesDistChart" height="220"></canvas></div>
+    <div class="img-card"><h3 class="chart-title">Gender Distribution</h3><canvas id="genderDistChart" height="220"></canvas></div>
+  </div>
+  <div class="img-grid">
+    <div class="img-card"><h3 class="chart-title">Age Distribution</h3><canvas id="ageHistChart" height="220"></canvas></div>
+    <div class="img-card"><h3 class="chart-title">BMI Distribution</h3><canvas id="bmiHistChart" height="220"></canvas></div>
+  </div>
+  <div class="img-grid">
+    <div class="img-card"><h3 class="chart-title">Blood Glucose Level Distribution</h3><canvas id="glucoseHistChart" height="220"></canvas></div>
+    <div class="img-card"><h3 class="chart-title">HbA1c Level Distribution</h3><canvas id="hba1cHistChart" height="220"></canvas></div>
+  </div>
+  <div class="img-card"><h3 class="chart-title">Smoking History Distribution</h3><canvas id="smokingDistChart" height="140"></canvas></div>
+
+  <div class="form-section-label" style="margin-top:40px;">Bivariate Analysis — Relationship with Diabetes</div>
+  <div class="img-grid">
+    <div class="img-card"><h3 class="chart-title">Diabetes Cases by Gender</h3><canvas id="diabetesByGenderChart" height="220"></canvas></div>
+    <div class="img-card"><h3 class="chart-title">Diabetes Cases by Smoking History</h3><canvas id="diabetesBySmokingChart" height="220"></canvas></div>
+  </div>
+  <div class="img-grid">
+    <div class="img-card"><h3 class="chart-title">Diabetes Cases by Hypertension</h3><canvas id="hyperChart" height="220"></canvas></div>
+    <div class="img-card"><h3 class="chart-title">Diabetes Cases by Heart Disease</h3><canvas id="heartChart" height="220"></canvas></div>
+  </div>
+  <div class="img-card"><h3 class="chart-title">Average Clinical Values — Diabetic vs Non-Diabetic</h3><canvas id="avgByStatusChart" height="180"></canvas></div>
+
+  <div class="form-section-label" style="margin-top:40px;">Feature Correlation</div>
+  <div class="img-card">
+    <h3 class="chart-title">Correlation Heatmap (Numerical Features)</h3>
+    <div id="heatmapWrap" class="heatmap-wrap"></div>
+  </div>
+
+  <div class="form-section-label" style="margin-top:40px;">Key Insights</div>
+  <div class="feature-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="feature-card">
+      <h3>Most Predictive Features</h3>
+      <p>Blood glucose level and HbA1c level show the strongest relationship with diabetes, followed by age and BMI.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Class Imbalance</h3>
+      <p>Only ~8.5% of records are diabetic — the model was trained with class-balancing to avoid bias toward the majority class.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Moderately Important</h3>
+      <p>Hypertension and heart disease increase diabetes likelihood but are less predictive on their own than glucose/HbA1c.</p>
+    </div>
+    <div class="feature-card">
+      <h3>Data Quality</h3>
+      <p>No missing values were found; {{ stats.duplicates }} duplicate rows were identified and removed before model training.</p>
+    </div>
+  </div>
+</section>
+
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script>
+  const eda = {{ eda|safe }};
+  const palette = { primary: '#1F6F5C', accent: '#E08E45', blue: '#4C5FD5', danger: '#C1443C', muted: '#9FB0AB' };
+  const barPalette = ['#1F6F5C', '#E08E45', '#4C5FD5', '#C1443C', '#7FB69E', '#F0B570'];
+
+  Chart.defaults.font.family = "'Inter', sans-serif";
+  Chart.defaults.color = '#5B6B66';
+  const baseAnim = { duration: 1100, easing: 'easeOutQuart' };
+  const noLegend = { legend: { display: false } };
+
+  function barChart(id, labels, data, color, horizontal = false) {
+    new Chart(document.getElementById(id), {
+      type: 'bar',
+      data: { labels, datasets: [{ data, backgroundColor: color, borderRadius: 5, maxBarThickness: horizontal ? 22 : 40 }] },
+      options: {
+        indexAxis: horizontal ? 'y' : 'x',
+        responsive: true,
+        animation: baseAnim,
+        scales: { x: { grid: { color: '#EEF2F1' } }, y: { grid: { color: '#EEF2F1' }, beginAtZero: true } },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  function groupedBarChart(id, labels, seriesA, seriesB, labelA, labelB) {
+    new Chart(document.getElementById(id), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: labelA, data: seriesA, backgroundColor: palette.primary, borderRadius: 5, maxBarThickness: 40 },
+          { label: labelB, data: seriesB, backgroundColor: palette.danger, borderRadius: 5, maxBarThickness: 40 },
+        ]
+      },
+      options: {
+        responsive: true,
+        animation: baseAnim,
+        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#EEF2F1' } } },
+        plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 12, usePointStyle: true } } }
+      }
+    });
+  }
+
+  // Univariate
+  new Chart(document.getElementById('diabetesDistChart'), {
+    type: 'doughnut',
+    data: { labels: eda.diabetes_dist.labels, datasets: [{ data: eda.diabetes_dist.values, backgroundColor: [palette.primary, palette.danger] }] },
+    options: { responsive: true, animation: { animateRotate: true, duration: 1200 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 10 } } } }
+  });
+  new Chart(document.getElementById('genderDistChart'), {
+    type: 'doughnut',
+    data: { labels: eda.gender_dist.labels, datasets: [{ data: eda.gender_dist.values, backgroundColor: barPalette }] },
+    options: { responsive: true, animation: { animateRotate: true, duration: 1200 }, plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 10 } } } }
+  });
+
+  barChart('ageHistChart', eda.age_hist.labels, eda.age_hist.values, palette.primary);
+  barChart('bmiHistChart', eda.bmi_hist.labels, eda.bmi_hist.values, palette.accent);
+  barChart('glucoseHistChart', eda.glucose_hist.labels, eda.glucose_hist.values, palette.danger);
+  barChart('hba1cHistChart', eda.hba1c_hist.labels, eda.hba1c_hist.values, palette.blue);
+  barChart('smokingDistChart', eda.smoking_dist.labels, eda.smoking_dist.values, palette.primary, true);
+
+  // Bivariate
+  groupedBarChart('diabetesByGenderChart', eda.diabetes_by_gender.labels, eda.diabetes_by_gender.no_diabetes, eda.diabetes_by_gender.diabetes, 'No Diabetes', 'Diabetes');
+  groupedBarChart('diabetesBySmokingChart', eda.diabetes_by_smoking.labels, eda.diabetes_by_smoking.no_diabetes, eda.diabetes_by_smoking.diabetes, 'No Diabetes', 'Diabetes');
+  groupedBarChart('hyperChart', eda.hypertension_vs_diabetes.labels, eda.hypertension_vs_diabetes.no_diabetes, eda.hypertension_vs_diabetes.diabetes, 'No Diabetes', 'Diabetes');
+  groupedBarChart('heartChart', eda.heart_disease_vs_diabetes.labels, eda.heart_disease_vs_diabetes.no_diabetes, eda.heart_disease_vs_diabetes.diabetes, 'No Diabetes', 'Diabetes');
+
+  new Chart(document.getElementById('avgByStatusChart'), {
+    type: 'bar',
+    data: {
+      labels: eda.avg_by_status.labels,
+      datasets: [
+        { label: 'Non-Diabetic (avg)', data: eda.avg_by_status.no_diabetes, backgroundColor: palette.primary, borderRadius: 5 },
+        { label: 'Diabetic (avg)', data: eda.avg_by_status.diabetes, backgroundColor: palette.danger, borderRadius: 5 },
+      ]
+    },
+    options: {
+      responsive: true,
+      animation: baseAnim,
+      scales: { y: { beginAtZero: true, grid: { color: '#EEF2F1' } }, x: { grid: { display: false } } },
+      plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 12, usePointStyle: true } } }
+    }
+  });
+
+  // Correlation heatmap — plain HTML/CSS grid, colored by value
+  (function renderHeatmap() {
+    const labels = eda.correlation.labels;
+    const matrix = eda.correlation.matrix;
+    const wrap = document.getElementById('heatmapWrap');
+    const n = labels.length;
+    let html = `<div class="heatmap-grid" style="grid-template-columns: 120px repeat(${n}, 1fr);">`;
+    html += `<div class="hm-cell hm-corner"></div>`;
+    labels.forEach(l => html += `<div class="hm-cell hm-label">${l}</div>`);
+    for (let i = 0; i < n; i++) {
+      html += `<div class="hm-cell hm-label">${labels[i]}</div>`;
+      for (let j = 0; j < n; j++) {
+        const v = matrix[i][j];
+        const color = v >= 0
+          ? `rgba(31,111,92,${Math.abs(v).toFixed(2)})`
+          : `rgba(193,68,60,${Math.abs(v).toFixed(2)})`;
+        const textColor = Math.abs(v) > 0.55 ? '#fff' : '#16241F';
+        html += `<div class="hm-cell hm-value" style="background:${color};color:${textColor};">${v.toFixed(2)}</div>`;
+      }
+    }
+    html += `</div>`;
+    wrap.innerHTML = html;
+  })();
+</script>
+{% endblock %}

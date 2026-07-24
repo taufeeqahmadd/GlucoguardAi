@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Model Performance — GlucoGuard AI{% endblock %}
+{% block content %}
+
+<section class="container page">
+  <h2 class="section-title">Model Performance &amp; Comparison</h2>
+  <p class="section-sub">Three algorithms were trained and evaluated on a held-out test set (20% of 95,217 cleaned records). <strong>{{ best_model }}</strong> was selected for production based on the best F1-score.</p>
+
+  <table class="perf-table">
+    <thead>
+      <tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>ROC-AUC</th></tr>
+    </thead>
+    <tbody>
+      {% for r in results %}
+      <tr class="{{ 'best' if r.model == best_model }}">
+        <td style="font-family:Inter, sans-serif;font-weight:600;">{{ r.model }}{% if r.model == best_model %} ★{% endif %}</td>
+        <td>{{ r.accuracy }}%</td>
+        <td>{{ r.precision }}%</td>
+        <td>{{ r.recall }}%</td>
+        <td>{{ r.f1_score }}%</td>
+        <td>{{ r.roc_auc }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="img-card">
+    <h3 style="margin-bottom:12px;color:var(--primary-dark);">Accuracy vs F1-Score Comparison</h3>
+    <canvas id="comparisonChart" height="110"></canvas>
+  </div>
+
+  <div class="img-grid">
+    <div class="img-card">
+      <h3 style="margin-bottom:12px;color:var(--primary-dark);">Confusion Matrix — {{ best_model }}</h3>
+      <img src="{{ url_for('static', filename='img/confusion_matrix.png') }}" alt="Confusion matrix">
+    </div>
+    <div class="img-card">
+      <h3 style="margin-bottom:12px;color:var(--primary-dark);">ROC Curves</h3>
+      <canvas id="rocChart" height="220"></canvas>
+    </div>
+  </div>
+
+  {% if feature_importance %}
+  <div class="img-card">
+    <h3 style="margin-bottom:12px;color:var(--primary-dark);">Feature Importance — {{ best_model }}</h3>
+    <canvas id="featureChart" height="220"></canvas>
+  </div>
+  {% endif %}
+</section>
+
+<script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+<script>
+  const results = {{ results|tojson }};
+  const rocData = {{ roc_data|safe }};
+  const featureData = {{ feature_importance|safe }};
+  const palette = { primary: '#1F6F5C', accent: '#E08E45', blue: '#4C5FD5', danger: '#C1443C' };
+
+  Chart.defaults.font.family = "'Inter', sans-serif";
+  Chart.defaults.color = '#5B6B66';
+
+  // ---- 1. Accuracy vs F1-Score grouped bar chart ----
+  new Chart(document.getElementById('comparisonChart'), {
+    type: 'bar',
+    data: {
+      labels: results.map(r => r.model),
+      datasets: [
+        { label: 'Accuracy %', data: results.map(r => r.accuracy), backgroundColor: palette.primary, borderRadius: 6, maxBarThickness: 46 },
+        { label: 'F1-Score %', data: results.map(r => r.f1_score), backgroundColor: palette.accent, borderRadius: 6, maxBarThickness: 46 },
+      ]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 1200, easing: 'easeOutQuart' },
+      scales: { y: { beginAtZero: true, max: 100, grid: { color: '#EEF2F1' } }, x: { grid: { display: false } } },
+      plugins: { legend: { position: 'top', align: 'end', labels: { boxWidth: 12, usePointStyle: true } } }
+    }
+  });
+
+  // ---- 2. ROC curves (line chart, one dataset per model) ----
+  const rocColors = { 'Logistic Regression': palette.primary, 'Random Forest': palette.accent, 'Gradient Boosting': palette.blue };
+  const rocDatasets = Object.keys(rocData).map(name => ({
+    label: `${name} (AUC ${rocData[name].auc}%)`,
+    data: rocData[name].fpr.map((x, i) => ({ x: x, y: rocData[name].tpr[i] })),
+    borderColor: rocColors[name] || palette.primary,
+    backgroundColor: 'transparent',
+    borderWidth: 2.2,
+    pointRadius: 0,
+    tension: 0.15,
+  }));
+  rocDatasets.push({
+    label: 'Random guess',
+    data: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+    borderColor: '#C7D0CD',
+    borderDash: [5, 5],
+    borderWidth: 1.5,
+    pointRadius: 0,
+  });
+
+  new Chart(document.getElementById('rocChart'), {
+    type: 'line',
+    data: { datasets: rocDatasets },
+    options: {
+      responsive: true,
+      animation: { duration: 1400, easing: 'easeOutQuart' },
+      scales: {
+        x: { type: 'linear', min: 0, max: 1, title: { display: true, text: 'False Positive Rate' }, grid: { color: '#EEF2F1' } },
+        y: { min: 0, max: 1, title: { display: true, text: 'True Positive Rate' }, grid: { color: '#EEF2F1' } }
+      },
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true, font: { size: 10.5 } } } }
+    }
+  });
+
+  // ---- 3. Feature importance horizontal bar ----
+  if (featureData && featureData.length) {
+    new Chart(document.getElementById('featureChart'), {
+      type: 'bar',
+      data: {
+        labels: featureData.map(f => f.feature),
+        datasets: [{ data: featureData.map(f => f.importance), backgroundColor: palette.primary, borderRadius: 6, maxBarThickness: 26 }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        animation: { duration: 1200, easing: 'easeOutQuart' },
+        scales: { x: { beginAtZero: true, grid: { color: '#EEF2F1' } }, y: { grid: { display: false } } },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+</script>
+{% endblock %}
